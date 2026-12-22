@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="description" content="纯前端中文拼音识别与时间戳演示：浏览器本地录音，无需输入文字，可选中文原文对齐汉字，基于 PinyinASR INT8 量化 ONNX 模型。" data-i18n-content="meta.description" />
+  <title data-i18n="meta.title">拼音识别 Web Demo · PinyinASR</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f46e5'/%3E%3Cpath d='M14 34c5-13 8-19 11-19s5 22 9 22 7-30 11-30 6 27 10 27' fill='none' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css?v=20261222c" />
+</head>
+<body>
+  <a class="corner-github" href="https://github.com/NewComer00/pinyin-asr-web" target="_blank" rel="noreferrer" data-i18n-title="corner.sourceTitle" data-i18n-aria-label="corner.sourceAria" title="查看项目源码（GitHub）" aria-label="查看项目源码（GitHub）">
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+  </a>
+  <header class="hero">
+    <div class="top-controls">
+      <div class="locale-switch" role="group" aria-label="Language" data-i18n-aria-label="lang.switchLabel">
+        <button type="button" class="locale-btn" data-set-locale="zh" aria-pressed="false">中文</button>
+        <button type="button" class="locale-btn" data-set-locale="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+    <div class="badges" aria-label="technology">
+      <span class="badge">pinyinASR</span>
+      <span class="badge">SingingHuBERT CTC</span>
+      <span class="badge">ONNX Runtime Web</span>
+    </div>
+    <h1><span data-i18n="hero.titlePrefix">拼音识别</span> <span class="accent" data-i18n="hero.titleAccent">Web Demo</span></h1>
+    <p class="hero-desc" data-i18n="hero.desc">
+      直接录音即可输出拼音音节和起止时间；也可以粘贴中文原文，把原文中的每个汉字
+      按读音（支持多音字）对齐到对应拼音。无需汉字转写；所有推理都在浏览器本地完成，
+      音频不会上传到任何服务器。
+    </p>
+    <div class="pills">
+      <span class="pill" data-i18n="pills.local">本地推理</span>
+      <span class="pill" data-i18n="pills.noBackend">无后端</span>
+      <span class="pill" data-i18n="pills.transcript">可选原文对齐</span>
+      <span class="pill" data-i18n="pills.timestamps">拼音 + 时间戳</span>
+      <span class="pill" data-i18n="pills.offline">离线可用</span>
+    </div>
+    <div class="project-links">
+      <a href="https://github.com/Xiantaidu/PinyinASR" target="_blank" rel="noreferrer"><span class="link-label" data-i18n="project.originalLabel">原始 GitHub 项目：</span><span class="link-value" data-i18n="project.originalValue">Xiantaidu/PinyinASR</span></a>
+      <a href="https://huggingface.co/NewComer00/PinyinASR-quant" target="_blank" rel="noreferrer"><span class="link-label" data-i18n="project.quantizedLabel">量化模型：</span><span class="link-value" data-i18n="project.quantizedValue">NewComer00/PinyinASR-quant</span></a>
+      <a href="https://k2-fsa.github.io/sherpa/onnx/forced-alignment/demo/zh-biaobei-pinyin" target="_blank" rel="noreferrer"><span class="link-label" data-i18n="hero.refPrefix">界面与交互参考：</span><span class="link-value" data-i18n="hero.refLink">sherpa-onnx Forced Alignment Web Demo · zh-biaobei-pinyin</span></a>
+    </div>
+    <div class="model-box">
+      <div id="model-progress" class="progress" role="progressbar" aria-label="model loading progress">
+        <div id="model-progress-bar" class="progress-bar" style="width: 0%"></div>
+      </div>
+      <p id="model-status" class="model-status" data-i18n="model.loading">正在加载 WASM 引擎和模型…</p>
+      <p id="model-error" class="error-text" hidden></p>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card status-card" aria-labelledby="status-heading">
+      <div class="card-head">
+        <h2 id="status-heading" data-i18n="status.heading">状态</h2>
+        <span id="status-badge" class="status-badge" data-i18n="status.badge.loading">加载中</span>
+      </div>
+      <div class="card-body">
+        <div id="status-row" class="status-row">
+          <span class="dot" id="status-dot"></span>
+          <span id="status-title" data-i18n="status.loading.title">正在加载模型…</span>
+        </div>
+        <div id="status-progress-wrap" class="progress" hidden>
+          <div id="status-progress-bar" class="progress-bar" style="width: 0%"></div>
+        </div>
+        <p id="status-detail" class="muted small" data-i18n="status.loading.detail" hidden></p>
+        <p id="status-error" class="error-text" hidden></p>
+        <div id="stats" class="stats" hidden>
+          <div class="stat"><span class="stat-label" data-i18n="stats.tokens">音节数</span><span id="stat-tokens" class="stat-value">–</span></div>
+          <div class="stat"><span class="stat-label" data-i18n="stats.duration">音频时长</span><span id="stat-duration" class="stat-value">–</span></div>
+          <div class="stat"><span class="stat-label" data-i18n="stats.decode">解码</span><span id="stat-decode" class="stat-value">–</span></div>
+          <div class="stat"><span class="stat-label" data-i18n="stats.infer">识别</span><span id="stat-infer" class="stat-value">–</span></div>
+          <div class="stat"><span class="stat-label" data-i18n="stats.rtf">RTF</span><span id="stat-rtf" class="stat-value">–</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card input-card" aria-labelledby="input-heading">
+      <div class="card-head">
+        <h2 id="input-heading" data-i18n="input.heading">输入</h2>
+      </div>
+      <div class="card-body">
+        <div class="record-area">
+          <button id="record-btn" class="btn primary record-btn" type="button" disabled>
+            <span class="btn-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            </span>
+            <span id="record-label" data-i18n="input.record">开始录音</span>
+          </button>
+          <button id="clear-btn" class="btn outline" type="button" data-i18n="input.clear">清除</button>
+        </div>
+        <p class="hint" data-i18n="input.recordHint">点击“开始录音”后朗唱或说话，再次点击停止；停止后会自动解码并识别，无需输入任何文字。</p>
+
+        <div id="drop-zone" class="dropzone" tabindex="0" role="button" data-i18n-aria-label="input.dropAria" aria-label="上传或拖入音频文件">
+          <input id="file-input" type="file" accept="audio/*,video/*" hidden />
+          <svg class="drop-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M20 16.5A4.5 4.5 0 0 0 17.5 8h-1.1A7 7 0 1 0 4 14.9"/></svg>
+          <p><span data-i18n="input.dropPrefix">拖入音频文件，或 </span><button id="pick-file-btn" class="link-btn" type="button" data-i18n="input.chooseFile">选择文件</button></p>
+          <p class="hint" data-i18n="input.formats">wav / mp3 / m4a / flac / ogg / webm；上传后也会自动识别</p>
+          <p id="file-name" class="file-name" hidden></p>
+        </div>
+
+        <div class="transcript-field">
+          <label for="transcript-input" class="field-label" data-i18n="input.transcriptLabel">中文原文（可选）</label>
+          <textarea id="transcript-input" class="transcript" rows="2" data-i18n-placeholder="input.transcriptPlaceholder" placeholder="粘贴与录音对应的中文原文，例如：轻轻敲醒沉睡的心灵，慢慢张开你的眼睛。留空则只显示拼音。"></textarea>
+          <p class="hint" data-i18n="input.transcriptHint">提供原文后，会把每个汉字按读音（支持多音字）对齐到识别出的拼音音节，并在结果、预览和导出中显示对应汉字；不填也能直接识别拼音。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card preview-card" aria-labelledby="preview-heading">
+      <div class="card-head">
+        <h2 id="preview-heading" data-i18n="preview.heading">预览</h2>
+        <label class="check-label">
+          <input id="subtitle-toggle" type="checkbox" checked />
+          <span data-i18n="preview.subtitleToggle">显示当前音节</span>
+        </label>
+      </div>
+      <div class="card-body">
+        <p id="preview-empty" class="muted small" data-i18n="preview.empty">录音或上传音频后会显示在这里。</p>
+        <div id="preview-body" hidden>
+          <div id="audio-meta" class="audio-meta"></div>
+          <audio id="audio-player" controls preload="metadata"></audio>
+          <div id="subtitle-overlay" class="subtitle-overlay" data-i18n="preview.waiting">等待播放…</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card result-card" aria-labelledby="result-heading">
+      <div class="card-head result-head">
+        <h2 id="result-heading" data-i18n="result.heading">结果</h2>
+        <div class="tabs" role="tablist" aria-label="result view" data-i18n-aria-label="result.viewAria">
+          <button class="tab active" type="button" role="tab" aria-selected="true" data-view="table" data-i18n="result.tab.table">表格</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" data-view="timestamped" data-i18n="result.tab.timestamped">时间戳</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" data-view="plain" data-i18n="result.tab.plain">纯拼音</button>
+        </div>
+        <div class="result-tools">
+          <input id="search-input" class="search" type="search" data-i18n-placeholder="result.searchPlaceholder" placeholder="搜索拼音/汉字…" autocomplete="off" />
+          <span id="search-count" class="search-count"></span>
+          <button id="search-prev" class="icon-btn" type="button" data-i18n-title="result.searchPrev" title="上一个匹配" disabled>↑</button>
+          <button id="search-next" class="icon-btn" type="button" data-i18n-title="result.searchNext" title="下一个匹配" disabled>↓</button>
+          <button id="copy-btn" class="btn ghost small" type="button" data-i18n-title="result.copyTitle" data-i18n="result.copy" title="复制带时间戳的文本" disabled>复制</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <p id="result-empty" class="muted small" data-i18n="result.empty">还没有识别结果。录制一段中文语音或歌声即可看到拼音与时间戳。</p>
+        <div id="result-body" hidden>
+          <p id="alignment-summary" class="alignment-summary" hidden></p>
+          <p class="hint result-hint" data-i18n="result.hint">
+            点击任意行可从该音节开始播放；声音列可单独播放或下载该音节 WAV。
+            起止时间由 PinyinASR 尖峰结合音频能量包络、静音间隔及起音/衰减估计（10 ms 帧），
+            比原始 20 ms CTC 尖峰更接近真实音节边界；JSON 中保留原始尖峰时间。
+          </p>
+          <div id="view-content"></div>
+          <div class="export-row">
+            <button id="download-ts" class="btn outline small" type="button">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span data-i18n="result.downloadTs">下载带时间戳 .txt</span>
+            </button>
+            <button id="download-plain" class="btn outline small" type="button">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span data-i18n="result.downloadPlain">下载纯拼音 .txt</span>
+            </button>
+            <button id="download-aligned" class="btn outline small" type="button" hidden>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span data-i18n="result.downloadAligned">下载原文对齐 .txt</span>
+            </button>
+            <button id="download-json" class="btn outline small" type="button">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span data-i18n="result.downloadJson">下载 JSON</span>
+            </button>
+            <button id="clear-results-btn" class="btn ghost small danger" type="button" data-i18n="result.clearResults">清除结果</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card log-card" aria-labelledby="log-heading">
+      <div class="card-head">
+        <h2 id="log-heading" data-i18n="log.heading">日志</h2>
+      </div>
+      <div class="card-body">
+        <p id="log-empty" class="muted small" data-i18n="log.empty">暂无日志。</p>
+        <div id="log-list" class="log-list" hidden></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>
+      <span data-i18n="footer.modelPrefix">模型：</span>
+      <a href="https://github.com/Xiantaidu/PinyinASR" target="_blank" rel="noreferrer">Xiantaidu/PinyinASR</a>
+      (Apache-2.0) ·
+      <a href="https://huggingface.co/NewComer00/PinyinASR-quant" target="_blank" rel="noreferrer">NewComer00/PinyinASR-quant</a>
+      <code>model_int8_dq.onnx</code> (97.9 MB, INT8) ·
+      <span data-i18n="footer.runtime">运行时：ONNX Runtime Web (WASM)</span>
+    </p>
+    <p class="muted small" data-i18n="footer.pinyinData">拼音字典：mozillazg/pinyin-data v0.16.2 (MIT)，已裁剪为无调读音并与识别词表对齐。</p>
+    <p class="muted small" data-i18n="footer.privacy">拼音识别在浏览器本地运行；录音与音频不会离开你的设备。</p>
+    <p class="muted small"><span data-i18n="footer.refPrefix">参考：</span><a href="https://k2-fsa.github.io/sherpa/onnx/forced-alignment/demo/zh-biaobei-pinyin" target="_blank" rel="noreferrer">sherpa-onnx Forced Alignment Web Demo · zh-biaobei-pinyin</a></p>
+  </footer>
+
+  <script type="module" src="./app.js?v=20261222c"></script>
+</body>
+</html>
